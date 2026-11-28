@@ -159,10 +159,9 @@ Read from xquest.pas, approved by David, done in both:
 ## Still different from the 1994 game (found 2026-10-20, not changed)
 
 To be fixed in 1.1.0, xquest-sdl first (`ROADMAP.md`). Done so far:
-Timid walls bounce (xquest-sdl `85afbae`).
+Timid walls bounce (xquest-sdl `85afbae`); power-ups kept from level to
+level, cleared only by a lost life (xquest-sdl `7889265`).
 
-- Power-ups: the original clears them only on a lost life (NewLife);
-  xquest-sdl clears them at every level too (`game_init`).
 - After level 50 the original goes round again, faster each time
   (GameClocked, the "rank" message); xquest-sdl ends the game.
 

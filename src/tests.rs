@@ -69,3 +69,20 @@ fn walls_bounce_on_wimp_and_timid() {
         }
     }
 }
+
+/// LevelOver leaves power-ups running; only NewLife clears them.
+#[test]
+fn power_ups_carry_into_the_next_level() {
+    use crate::game::{Game, Outcome, PU_COUNT, PU_MULTI, PU_SHIELD};
+    let a = Assets::load();
+    let mut g = Game::new(&a, 7, 2);
+    g.powerup_timer[PU_SHIELD] = 300;
+    g.powerup_timer[PU_MULTI] = 2000;
+    g.time_on_level = 10_000; // past par: no bonus to muddle anything
+    assert!(matches!(g.finish_level(&a), Outcome::LevelDone));
+    assert_eq!(g.level, 2);
+    assert_eq!(g.powerup_timer[PU_SHIELD], 300);
+    assert_eq!(g.powerup_timer[PU_MULTI], 2000);
+    g.life_restart();
+    assert_eq!(g.powerup_timer, [0; PU_COUNT]);
+}

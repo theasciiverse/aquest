@@ -26,6 +26,6 @@ with the replay test passing or re-recorded with the reason.
 
 - [x] Timid: walls bounce the ship, as the original does on Wimp and
   Timid (xquest-sdl only does it on Wimp)
-- [ ] Power-ups kept from level to level, cleared only on a lost life
+- [x] Power-ups kept from level to level, cleared only on a lost life
 - [ ] After level 50 the game goes round again, faster each time, with the
   "rank" message (it ends there now)

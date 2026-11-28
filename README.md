@@ -30,7 +30,8 @@ points on the first levels, up to every 100,000 later. Enemies pour in through t
 Zippos, Zingers, Vinces, Miners, Meebies, Retaliators, Terriers, Doingers,
 Snipes, Tribblers, Buckshots, Clusters, Sticktights and Repulsors. Catch a
 Supercrystal for a power-up: Shield, AimedFire, RapidFire, MultiFire,
-AssFire, HeavyFire or Bounce. Smart bombs clear the screen.
+AssFire, HeavyFire or Bounce; it stays with you into the next level and
+is only lost with a ship. Smart bombs clear the screen.
 
 AQuest is built on [xquest-sdl](https://github.com/sandbranch/xquest-sdl),
 David's faithful port of XQuest v1.3 to C and SDL2, made with Mark Mackey's

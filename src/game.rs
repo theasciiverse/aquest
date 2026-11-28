@@ -549,6 +549,8 @@ impl Game {
         g.bombs = self.bombs;
         g.diff_level = self.diff_level;
         g.last_new_man_score = self.last_new_man_score;
+        // power-ups go on into the next level: only NewLife clears them
+        g.powerup_timer = self.powerup_timer;
         g.sounds = std::mem::take(&mut self.sounds);
         *self = g;
         self.level_init(a);
@@ -558,7 +560,7 @@ impl Game {
     /// NewLife + StartNewLevel: the ship back at the start, enemies, shots,
     /// enemy mines and power-ups gone, speed back to base; the level carries
     /// on with its crystals, gate and clock.
-    fn life_restart(&mut self) {
+    pub(crate) fn life_restart(&mut self) {
         let (w, h) = (self.ship.w, self.ship.h);
         self.ship = Ship { w, h, x: SHIP_START_X, y: SHIP_START_Y, xbr: SHIP_START_X + w - 1, ybr: SHIP_START_Y + h - 1, sx: SHIP_START_X * 64, sy: SHIP_START_Y * 64, ..Ship::default() };
         self.cam_x = (SHIP_START_X - VIEWPORT_W / 2).clamp(0, MAX_VISIBLE_X);
