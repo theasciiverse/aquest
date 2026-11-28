@@ -20,14 +20,14 @@ const MAX_VISIBLE_Y: i32 = 103;
 const SCREEN_H_BORDER: i32 = 140;
 const SCREEN_V_BORDER: i32 = 108;
 
-const SHIP_MIN_X: i32 = 10;
+pub(crate) const SHIP_MIN_X: i32 = 10;
 const SHIP_MAX_X: i32 = 381;
 const SHIP_MIN_Y: i32 = 10;
 const SHIP_MAX_Y: i32 = 309;
 const SHIP_START_X: i32 = 196;
 const SHIP_START_Y: i32 = 160;
 
-const MAX_SHIP_SPEED: i32 = 640;
+pub(crate) const MAX_SHIP_SPEED: i32 = 640;
 /// Ticks a second (Framerate in xqvars.pas).
 pub const FRAME_RATE: i64 = 67;
 /// Thrust a held direction key gives each tick.
@@ -697,7 +697,7 @@ impl Game {
     }
 
     /// game_tick in xquest-sdl: the ship, its walls, the camera and the gate.
-    fn tick_ship(&mut self, a: &Assets, inp_dx: i32, inp_dy: i32, brake: bool) {
+    pub(crate) fn tick_ship(&mut self, a: &Assets, inp_dx: i32, inp_dy: i32, brake: bool) {
         // the rotation frame from the previous tick, as in the original
         let smask = &a.ship[self.ship.dir].mask;
         let s = &mut self.ship;
@@ -726,7 +726,8 @@ impl Game {
         s.xbr = s.x + s.w - 1;
         s.ybr = s.y + s.h - 1;
 
-        let wall_bounce = self.diff_level == 0 || self.powerup_timer[PU_SHIELD] > 0;
+        // Wimp and Timid bounce, as CheckWallCollisions does (DiffLevel>1 kills)
+        let wall_bounce = self.diff_level <= 1 || self.powerup_timer[PU_SHIELD] > 0;
         let sh = s.h;
         let hit_ver = |from: i32, to: i32| {
             let (from, to) = (from.max(0), to.min(sh - 1));

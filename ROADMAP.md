@@ -24,7 +24,7 @@ The three differences from the original found on 2026-10-20 (see
 `CLAUDE.md`). Each is fixed in xquest-sdl first, then carried over here,
 with the replay test passing or re-recorded with the reason.
 
-- [ ] Timid: walls bounce the ship, as the original does on Wimp and
+- [x] Timid: walls bounce the ship, as the original does on Wimp and
   Timid (xquest-sdl only does it on Wimp)
 - [ ] Power-ups kept from level to level, cleared only on a lost life
 - [ ] After level 50 the game goes round again, faster each time, with the

@@ -48,3 +48,24 @@ fn speeds_and_extra_ships_follow_xquest_pas() {
 }
 
 
+
+/// CheckWallCollisions: the wall destroys the ship only when DiffLevel>1,
+/// so Wimp and Timid bounce (xquest-sdl's test_rules).
+#[test]
+fn walls_bounce_on_wimp_and_timid() {
+    use crate::game::{Game, MAX_SHIP_SPEED, SHIP_MIN_X};
+    let a = Assets::load();
+    for (diff, dies) in [(0, false), (1, false), (2, true), (4, true)] {
+        let mut g = Game::new(&a, 1, diff);
+        g.objects.clear();
+        g.ship.x = SHIP_MIN_X + 2;
+        g.ship.sx = g.ship.x * 64;
+        g.ship.delx = -MAX_SHIP_SPEED;
+        g.ship.dely = 0;
+        g.tick_ship(&a, 0, 0, false);
+        assert_eq!(g.ship_destroyed, dies, "difficulty {diff}");
+        if !dies {
+            assert!(g.ship.delx > 0, "difficulty {diff}: bounced ship heads right");
+        }
+    }
+}

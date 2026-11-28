@@ -23,7 +23,7 @@ sounds, drawn in a text terminal.
 
 Pick up every crystal on the level and the gate at the top opens; fly out
 through it to the next level. Mines blow you up, and so does the wall
-(unless you play Wimp). Each level has a par time, counting down at the
+(unless you play Wimp or Timid). Each level has a par time, counting down at the
 top right: beat it and every second left is worth 500 points; overstay
 it and the game starts to speed up. An extra ship comes every 15,000
 points on the first levels, up to every 100,000 later. Enemies pour in through the side gates: Grungers,
@@ -69,14 +69,13 @@ moment after you let go.
 | | Speed | Enemies | Walls |
 |---|---|---|---|
 | Wimp | 0.7x | 0.7x | bounce |
-| Timid | 1.0x | 1.0x | deadly |
+| Timid | 1.0x | 1.0x | bounce |
 | Average | 1.0x | 1.0x | deadly |
 | Tricky | 1.5x | 1.2x | deadly |
 | Inhuman | 2.0x | 1.5x | deadly |
 
-The speeds are the original's `round(64 * speedfactor)`. Timid's walls
-are deadly here because they are in xquest-sdl; in the 1994 game they
-bounce on Timid too.
+The speeds are the original's `round(64 * speedfactor)`; the walls
+bounce on Wimp and Timid, as in the 1994 game.
 
 ### How it looks
 
