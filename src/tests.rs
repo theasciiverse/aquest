@@ -6,19 +6,19 @@ use crate::demo::{self, Demo, replay};
 /// xquest-sdl's tests/test_replay.c: the reference demo replays to exactly
 /// the numbers it pins. The recording was made on the port's old rules; with
 /// the level clock and the rest from xquest.pas (2026-10-20) it met a faster
-/// game, and with the gate as the original has it (2026-11-28) it leaves
-/// level 1 four frames sooner, so level 2 is dealt differently.
+/// game, and with the gate and the pickups' places as the original has them
+/// (2026-11-28) its first level is dealt differently.
 #[test]
 fn reference_demo_replays_as_in_xquest_sdl() {
     let a = Assets::load();
     let d = Demo::parse(demo::BUILT_IN).unwrap();
     let (frames, levels, crystals, score, deaths, over) = replay(&a, &d);
     println!("{frames} frames, {levels} levels, {crystals} crystals, {score} points, {deaths} deaths");
-    assert_eq!(frames, 2126);
+    assert_eq!(frames, 1674);
     assert!(over);
-    assert_eq!(levels, 1);
-    assert_eq!(crystals, 16);
-    assert_eq!(score, 3200);
+    assert_eq!(levels, 0);
+    assert_eq!(crystals, 5);
+    assert_eq!(score, 1200);
     assert_eq!(deaths, 3);
 }
 
@@ -155,9 +155,9 @@ fn round_again_matches_xquest_sdl() {
     g.finish_level(&a);
     assert_eq!(g.finish_level(&a), Outcome::Ranked);
     assert_eq!((g.level, g.total_level, g.game_clocked, g.gamespeed), (1, 51, 1, 58));
-    assert_eq!((g.attractor_x, g.attractor_y, g.objects.len()), (184, 84, 15));
+    assert_eq!((g.attractor_x, g.attractor_y, g.objects.len()), (127, 175, 15));
     let sum: i64 = g.objects.iter().map(|o| o.x as i64 * 7 + o.y as i64 * 13).sum();
-    assert_eq!(sum, 46563);
+    assert_eq!(sum, 50724);
     for t in 0..400 {
         let dx = if t % 50 < 25 { 10 } else { -10 };
         let dy = if t % 70 < 35 { 10 } else { -10 };
@@ -165,7 +165,7 @@ fn round_again_matches_xquest_sdl() {
         assert!(!g.ship_destroyed);
     }
     let s = &g.ship;
-    assert_eq!((s.x, s.y, s.sx, s.sy, s.delx, s.dely, s.dir), (287, 230, 18404, 14782, -118, -6, 18));
+    assert_eq!((s.x, s.y, s.sx, s.sy, s.delx, s.dely, s.dir), (275, 148, 17621, 9505, -118, -6, 18));
 }
 
 /// Fly the ship straight up from (x, y) for up to 20 ticks: 1 if it died, 2
@@ -220,4 +220,37 @@ fn the_gate_kills_on_every_difficulty() {
     assert_eq!(fly_up(&a, 2, true, true, gl, 30), 0, "shield at a post");
     assert_eq!(fly_up(&a, 0, false, false, 60, 20), 0, "Wimp beside the gate");
     assert_eq!(fly_up(&a, 2, false, false, 60, 20), 1, "Average beside the gate");
+}
+
+/// NoOverlap: pickups keep clear of the enemy inlets and, where the gate
+/// stands still, of the way out under it, over the original's whole range;
+/// and they land exactly where xquest-sdl puts them (its placement over 5
+/// seeds and every seventh level hashes to 177361777).
+#[test]
+fn pickups_are_placed_as_in_the_original() {
+    use crate::game::{Game, LEVELS, WORLD_H};
+    let a = Assets::load();
+    let (mut h, mut n, mut max_x, mut max_y) = (0u64, 0, 0, 0);
+    for seed in 1..=40u32 {
+        for level in (1..=50).step_by(7) {
+            let mut g = Game::new(&a, seed, 2);
+            g.level = level;
+            g.level_init(&a);
+            for o in &g.objects {
+                let inlet = o.y < WORLD_H / 2 + 7 && o.ybr > WORLD_H / 2 - 7 && (o.x < 25 || o.xbr > 366);
+                assert!(!inlet, "seed {seed} level {level}: {},{} by an inlet", o.x, o.y);
+                let gate = LEVELS[level as usize - 1].gate_move == 0 && o.y < 28 && o.xbr > g.gate_left_x && o.x < g.gate_right_x;
+                assert!(!gate, "seed {seed} level {level}: {},{} under the gate", o.x, o.y);
+                assert!((11..371).contains(&o.x) && (14..299).contains(&o.y), "{},{} out of range", o.x, o.y);
+                max_x = max_x.max(o.x);
+                max_y = max_y.max(o.y);
+                if seed <= 5 {
+                    h = (h * 31 + o.x as u64 * 1000 + o.y as u64) % 1_000_000_007;
+                    n += 1;
+                }
+            }
+        }
+    }
+    assert!(max_x > 360 && max_y > 288, "range reaches {max_x},{max_y}");
+    assert_eq!((h, n), (177361777, 1724));
 }

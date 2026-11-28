@@ -189,6 +189,16 @@ over; the reference replay is unchanged by all three.
   `y < 5`. xquest-sdl `238748d`. The reference replay leaves level 1
   four frames sooner and is re-pinned: 2,126 frames, 1 level, 16
   crystals, 3,200 points, 3 deaths.
+- Pickup placement (NoOverlap): clear of the enemy inlets (rows within 7
+  of mid-height, columns within 15 of a side wall) and, where the gate
+  stands still (`gate_move == 0`), of the 18 rows under it; positions
+  over `random(MineXMax-MineXMin)+MineXMin` (both ports stopped 10 short).
+  xquest-sdl `e97b9de`. `pickups_are_placed_as_in_the_original` hashes
+  the places over 5 seeds and every seventh level to the C engine's
+  figure. Reference replay re-pinned again: 1,674 frames, 0 levels, 5
+  crystals, 1,200 points, 3 deaths, game over in level 1;
+  `round_again_matches_xquest_sdl` re-pinned to the C engine's new
+  figures.
 
 ## Catalog
 

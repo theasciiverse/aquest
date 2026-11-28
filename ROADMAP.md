@@ -39,6 +39,6 @@ replay re-pinned with the reason.
 - [x] The gate kills on every difficulty: its posts, and its bar while
   shut (CheckWallCollisions); only a shield turns the ship back. Both
   ports bounced off the shut gate on Wimp and Timid and had no posts
-- [ ] Pickups kept clear of the enemy inlets and of a still gate's way
+- [x] Pickups kept clear of the enemy inlets and of a still gate's way
   out, over the original's whole range (NoOverlap)
 - [ ] The rank window over the last picture of level 50

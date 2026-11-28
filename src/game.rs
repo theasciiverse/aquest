@@ -649,10 +649,18 @@ impl Game {
         if self.game_clocked > 0 && o.xbr + 8 >= ax && o.ybr + 8 >= ay && o.x <= ax + 13 + 8 && o.y <= ay + 13 + 8 {
             return false;
         }
+        // clear of the enemy inlets halfway down each side wall
+        if o.y < WORLD_H / 2 + 7 && o.ybr > WORLD_H / 2 - 7 && (o.x < SHIP_MIN_X + 15 || o.xbr > SHIP_MAX_X - 15) {
+            return false;
+        }
+        // and, where the gate stands still, of the way out under it
+        if self.level_rec().gate_move == 0 && o.y < SHIP_MIN_Y + 18 && o.xbr > self.gate_left_x && o.x < self.gate_right_x {
+            return false;
+        }
         !self.objects[..count].iter().any(|p| (o.x - p.x).abs() < OBJ_W + 2 && (o.y - p.y).abs() < OBJ_H + 2)
     }
 
-    fn level_init(&mut self, a: &Assets) {
+    pub(crate) fn level_init(&mut self, a: &Assets) {
         let rec = self.level_rec();
         self.gate_left_x = (WORLD_W - rec.gate_width) / 2 - a.gate_left.w;
         self.gate_right_x = (WORLD_W + rec.gate_width) / 2;
@@ -692,8 +700,9 @@ impl Game {
             let mut o = Object { x: 0, y: 0, xbr: 0, ybr: 0, kind: ObjType::Crystal, active: true };
             let mut attempts = 0;
             loop {
-                o.x = MINE_X_MIN + self.rng.range(MINE_X_MAX - MINE_X_MIN - OBJ_W + 1);
-                o.y = MINE_Y_MIN + self.rng.range(MINE_Y_MAX - MINE_Y_MIN - OBJ_H + 1);
+                // random(MineXMax-MineXMin)+MineXMin, as SetUpNewLevel
+                o.x = MINE_X_MIN + self.rng.range(MINE_X_MAX - MINE_X_MIN);
+                o.y = MINE_Y_MIN + self.rng.range(MINE_Y_MAX - MINE_Y_MIN);
                 o.xbr = o.x + OBJ_W - 1;
                 o.ybr = o.y + OBJ_H - 1;
                 attempts += 1;
