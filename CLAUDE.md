@@ -177,8 +177,9 @@ over; the reference replay is unchanged by all three.
   attractor's place on every level, used or not; both ports draw it only
   once the game has gone round, so the first 50 levels replay as before.
   `round_again_matches_xquest_sdl` pins a second-round run to the C
-  engine's figures. AQuest shows the rank window over the new level's
-  first picture (the original over the last one of level 50).
+  engine's figures. Since 1.1.1 the rank window shows over the last
+  picture of level 50, as the original and xquest-sdl do: `main.rs`
+  keeps the next round in `next_round` until the window closes.
 
 ## Fixed in xquest-sdl and here for 1.1.1 (2026-11-28)
 
@@ -199,6 +200,8 @@ over; the reference replay is unchanged by all three.
   crystals, 1,200 points, 3 deaths, game over in level 1;
   `round_again_matches_xquest_sdl` re-pinned to the C engine's new
   figures.
+- The rank window over level 50's last picture, with the bonus in the
+  score (AQuest only; xquest-sdl already did it).
 
 ## Catalog
 

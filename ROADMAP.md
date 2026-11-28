@@ -1,6 +1,6 @@
 # Roadmap
 
-AQuest is at 1.1.0 (2026-11-28): the whole game as the 1994 original
+AQuest is at 1.1.1 (2026-11-28): the whole game as the 1994 original
 plays it, from Mark Mackey's data, frame for frame with xquest-sdl.
 
 ## 1.0.8: built
@@ -41,4 +41,4 @@ replay re-pinned with the reason.
   ports bounced off the shut gate on Wimp and Timid and had no posts
 - [x] Pickups kept clear of the enemy inlets and of a still gate's way
   out, over the original's whole range (NoOverlap)
-- [ ] The rank window over the last picture of level 50
+- [x] The rank window over the last picture of level 50

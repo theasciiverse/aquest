@@ -147,6 +147,9 @@ struct App {
     bonus_view: Option<Bonus>,
     /// The rank shown by `Screen::Rank`.
     rank_view: Option<&'static str>,
+    /// The next round, held back while the rank window shows over the last
+    /// picture of level 50, as ShowGameClockedMessage does.
+    next_round: Option<game::Game>,
     poured: i64,
     /// What the HUD last saw, to notice pickups: power-up timers, the
     /// length each ran from when last given, and the ships.
@@ -267,6 +270,7 @@ fn main() -> io::Result<()> {
         quit: false,
         bonus_view: None,
         rank_view: None,
+        next_round: None,
         poured: 0,
         seen_pu: [0; PU_COUNT],
         pu_full: [1; PU_COUNT],
@@ -962,6 +966,7 @@ impl App {
         self.bonus_view = None;
         self.poured = 0;
         let Some(g) = &mut self.game else { return };
+        let mut last = g.clone();
         let out = g.finish_level(&self.a);
         for s in std::mem::take(&mut g.sounds) {
             self.audio.play(s);
@@ -972,6 +977,12 @@ impl App {
             let rank = game::RANK_NAMES[(g.game_clocked - 1) as usize];
             log::info!("round {} past level 50: rank {rank}, attractor at {},{}", g.game_clocked, g.attractor_x, g.attractor_y);
             self.rank_view = Some(rank);
+            // the window goes over level 50 as it was left, with the bonus
+            // in the score; the new round waits behind it
+            last.score = g.score;
+            last.lives = g.lives;
+            last.sounds.clear();
+            self.next_round = self.game.replace(last);
             self.screen = Screen::Rank;
         } else {
             self.screen = Screen::Play;
@@ -986,6 +997,9 @@ impl App {
         if self.playback.is_some() || cmds.iter().any(|c| matches!(c, Cmd::Any | Cmd::Confirm)) {
             log::info!("rank window closed");
             self.rank_view = None;
+            if let Some(next) = self.next_round.take() {
+                self.game = Some(next);
+            }
             self.screen = Screen::Play;
             self.input.clear();
         }
