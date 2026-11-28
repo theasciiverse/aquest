@@ -54,6 +54,7 @@ pub struct Assets {
     pub corner: Vec<Sprite>,
     pub enemy_gate_left: Vec<Sprite>,
     pub enemy_gate_right: Vec<Sprite>,
+    pub attractor: Sprite,
     /// The small digits of the countdown (SmallFont).
     pub digit: Vec<Sprite>,
     pub font: Vec<Sprite>,
@@ -203,7 +204,7 @@ impl Assets {
         let corner = sprites(r, 4)?;
         let enemy_gate_left = sprites(r, GATE_FRAMES)?;
         let enemy_gate_right = sprites(r, GATE_FRAMES)?;
-        let _attractor = sprite(r)?;
+        let attractor = sprite(r)?;
         let digit = sprites(r, 10)?;
 
         let font = sprites(&mut Reader { b: FNT, at: 0 }, 40)?;
@@ -244,6 +245,7 @@ impl Assets {
             corner,
             enemy_gate_left,
             enemy_gate_right,
+            attractor,
             digit,
             font,
             startpic,

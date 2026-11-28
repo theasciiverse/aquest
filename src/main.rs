@@ -98,6 +98,9 @@ enum Screen {
     GameOver { until: Instant },
     /// The level-end window, `t` ticks in (GiveBonus).
     Bonus { t: u32 },
+    /// Round again past level 50: the rank window until a key
+    /// (ShowGameClockedMessage).
+    Rank,
     /// "A New High Score!" flashing, then the name typed in.
     NewScore { rank: usize, typing: bool, until: Instant },
     Fame { diff: usize, until: Instant },
@@ -142,6 +145,8 @@ struct App {
     /// While the bonus window is up: what it shows, and the points poured
     /// into the score so far.
     bonus_view: Option<Bonus>,
+    /// The rank shown by `Screen::Rank`.
+    rank_view: Option<&'static str>,
     poured: i64,
     /// What the HUD last saw, to notice pickups: power-up timers, the
     /// length each ran from when last given, and the ships.
@@ -261,6 +266,7 @@ fn main() -> io::Result<()> {
         last_mouse: None,
         quit: false,
         bonus_view: None,
+        rank_view: None,
         poured: 0,
         seen_pu: [0; PU_COUNT],
         pu_full: [1; PU_COUNT],
@@ -696,6 +702,7 @@ impl App {
             Screen::Menu => self.tick_menu(&cmds, now),
             Screen::Play => self.tick_play(&cmds, now),
             Screen::Bonus { t } => self.tick_bonus(&cmds, t),
+            Screen::Rank => self.tick_rank(&cmds),
             Screen::GameOver { until } => {
                 if now >= until || cmds.contains(&Cmd::Any) {
                     self.after_game_over(now);
@@ -874,14 +881,15 @@ impl App {
             Outcome::Playing => {}
             Outcome::LevelDone => {
                 let (taken, bonus) = g.level_bonus();
-                log::info!("level {} done in {taken} s, bonus {bonus}", g.level);
+                log::info!("level {} done in {taken} s, bonus {bonus}", g.total_level);
                 self.audio.play(game::SND_PHEW);
                 self.screen = Screen::Bonus { t: 0 };
             }
-            Outcome::LifeLost => log::info!("life lost, {} left, level {}", g.lives, g.level),
-            Outcome::GameOver | Outcome::Won => {
+            Outcome::LifeLost => log::info!("life lost, {} left, level {}", g.lives, g.total_level),
+            Outcome::Ranked => {}
+            Outcome::GameOver => {
                 let score = g.score;
-                log::info!("{out:?} at level {} score {score}", g.level);
+                log::info!("{out:?} at level {} score {score}", g.total_level);
                 if demo {
                     self.to_menu();
                 } else {
@@ -916,7 +924,7 @@ impl App {
         } else {
             (taken + n as i32, 0, bonus)
         };
-        Some((Bonus { level: g.level, taken: shown_taken, par: g.level_rec().time, bonus: shown }, poured))
+        Some((Bonus { level: g.total_level, taken: shown_taken, par: g.level_rec().time, bonus: shown }, poured))
     }
 
     fn tick_bonus(&mut self, cmds: &[Cmd], t: u32) {
@@ -958,15 +966,26 @@ impl App {
         for s in std::mem::take(&mut g.sounds) {
             self.audio.play(s);
         }
-        log::info!("on to level {}, score {}, lives {}", g.level, g.score, g.lives);
-        if out == Outcome::Won {
-            let score = g.score;
-            if self.playback.is_some() {
-                self.to_menu();
-            } else {
-                self.end_game(score);
-            }
+        log::info!("on to level {} (table level {}), score {}, lives {}, speed {}", g.total_level, g.level, g.score, g.lives, g.gamespeed);
+        if out == Outcome::Ranked {
+            // ShowGameClockedMessage: round again, with a rank
+            let rank = game::RANK_NAMES[(g.game_clocked - 1) as usize];
+            log::info!("round {} past level 50: rank {rank}, attractor at {},{}", g.game_clocked, g.attractor_x, g.attractor_y);
+            self.rank_view = Some(rank);
+            self.screen = Screen::Rank;
         } else {
+            self.screen = Screen::Play;
+        }
+        self.input.clear();
+    }
+
+    /// The rank window waits for a key, as WaitForEvent does; a demo goes
+    /// straight on.
+    fn tick_rank(&mut self, cmds: &[Cmd]) {
+        self.sf.step();
+        if self.playback.is_some() || cmds.iter().any(|c| matches!(c, Cmd::Any | Cmd::Confirm)) {
+            log::info!("rank window closed");
+            self.rank_view = None;
             self.screen = Screen::Play;
             self.input.clear();
         }
@@ -977,7 +996,7 @@ impl App {
             self.to_menu();
             return;
         };
-        let (diff, score, level) = (g.diff_level, g.score, g.level);
+        let (diff, score, level) = (g.diff_level, g.score, g.total_level);
         self.sf = Starfield::new(0);
         if let Some(rank) = self.table.rank(diff, score) {
             log::info!("new score ranks {rank}");
@@ -1026,9 +1045,10 @@ impl App {
     fn snapshot(&self) {
         match (&self.screen, &self.game) {
             (Screen::Play, Some(g)) => log::debug!(
-                "snapshot play demo={} level={} score={} lives={} bombs={} crystals_left={} ship=({},{}) vel=({},{}) enemies={} paused={} pu={:?}",
+                "snapshot play demo={} level={} round={} score={} lives={} bombs={} crystals_left={} ship=({},{}) vel=({},{}) enemies={} paused={} pu={:?}",
                 self.playback.is_some(),
-                g.level,
+                g.total_level,
+                g.game_clocked,
                 g.score,
                 g.lives,
                 g.bombs,
@@ -1064,6 +1084,12 @@ impl App {
                 if let (Some(b), false) = (&self.bonus_view, self.full_size(area)) {
                     let l = b.lines();
                     self.draw_box(buf, field, &[&l[0], "", &l[1], &l[2], &l[3]]);
+                }
+            }
+            Screen::Rank => {
+                let field = self.draw_play(buf, area);
+                if let (Some(r), false) = (self.rank_view, self.full_size(area)) {
+                    self.draw_box(buf, field, &["CONGRATULATIONS", "", "YOU HAVE ATTAINED THE", "", "RANK OF", "", r]);
                 }
             }
             Screen::GameOver { .. } => {
@@ -1160,6 +1186,9 @@ impl App {
         self.frame.game(&self.a, g, &self.sf, full, pipes);
         if let (Some(b), true) = (&self.bonus_view, full) {
             self.frame.bonus_window(&self.a, b);
+        }
+        if let (Screen::Rank, Some(r), true) = (&self.screen, self.rank_view, full) {
+            self.frame.rank_window(&self.a, r);
         }
         // the original status bar once the picture is full size
         let (field, hud_row) = if full {
@@ -1259,7 +1288,7 @@ impl App {
         let white = Style::default().fg(Color::Rgb(240, 240, 240)).bg(bg).add_modifier(Modifier::BOLD);
 
         put_big(buf, field.x + 1, y + 1, score, true, Style::default().fg(Color::Rgb(240, 240, 240)).bg(bg));
-        let lvl = format!("Level {}", g.level);
+        let lvl = format!("Level {}", g.total_level);
         put(buf, field.x + 1, y + 7, &lvl, dim);
 
         // the power-ups: the icon, its name chip under it
@@ -1367,7 +1396,7 @@ impl App {
                 put(buf, x + i as u16, y + row as u16 * gap, &ch.to_string(), st);
             }
         }
-        let lvl = format!("Level {}", g.level);
+        let lvl = format!("Level {}", g.total_level);
         put(buf, cx + chips_w - lvl.len() as u16, y + 2 * gap, &lvl, Style::default().fg(Color::Rgb(150, 150, 150)).bg(bg));
         true
     }
@@ -1390,7 +1419,7 @@ impl App {
             ("✱", g.bombs.to_string(), frame::main_colour(a, &a.smart_bomb_hud)),
             ("◆", format!("{}/{}", rec.numcryst - g.num_crystals, rec.numcryst), frame::main_colour(a, &a.crystal_hud)),
         ];
-        let lvl = format!("L{} ", g.level);
+        let lvl = format!("L{} ", g.total_level);
         let rlen: usize = right.iter().map(|(_, t, _)| t.chars().count() + 3).sum::<usize>() + lvl.len();
         let mut x = field.right().saturating_sub(rlen as u16);
         for (icon, text, c) in &right {

@@ -86,3 +86,83 @@ fn power_ups_carry_into_the_next_level() {
     g.life_restart();
     assert_eq!(g.powerup_timer, [0; PU_COUNT]);
 }
+
+/// LevelOver past level 50: round again from level 1 with a rank, faster
+/// (GameClockedSpeedUp), the attractor, level 50's extra-ship step; the
+/// same checks as xquest-sdl's test_rules, and the same run as its engine
+/// (`round_again_matches_xquest_sdl`).
+#[test]
+fn the_game_goes_round_after_level_50() {
+    use crate::game::{Game, MAX_LEVELS, Outcome, RANK_NAMES, SHIP_START_X, SHIP_START_Y, WORLD_H, WORLD_W};
+    let a = Assets::load();
+    let mut g = Game::new(&a, 11, 2);
+    g.level = MAX_LEVELS as i32 - 1;
+    g.total_level = MAX_LEVELS as i32 - 1;
+    g.time_on_level = 1_000_000;
+    assert_eq!(g.finish_level(&a), Outcome::LevelDone);
+    assert_eq!((g.level, g.total_level, g.game_clocked), (50, 50, 0));
+    g.time_on_level = 1_000_000;
+    assert_eq!(g.finish_level(&a), Outcome::Ranked);
+    assert_eq!((g.level, g.total_level, g.game_clocked), (1, 51, 1));
+    assert_eq!(g.gamespeed, 77);
+    assert_eq!(RANK_NAMES[(g.game_clocked - 1) as usize], "XQUEST WARRIOR");
+    assert_eq!(g.new_man_score - g.last_new_man_score, crate::game::LEVELS[MAX_LEVELS - 1].newman as i64);
+    let (ax, ay) = (g.attractor_x, g.attractor_y);
+    assert!((ax - SHIP_START_X).abs() + (ay - SHIP_START_Y).abs() > 60);
+    assert!((60..WORLD_W - 60).contains(&ax) && (60..WORLD_H - 60).contains(&ay));
+    for o in &g.objects {
+        assert!(!(o.xbr + 8 >= ax && o.ybr + 8 >= ay && o.x <= ax + 21 && o.y <= ay + 21), "object on the attractor");
+    }
+    // the pull
+    g.ship.x = ax + 30;
+    g.ship.y = ay;
+    g.ship.sx = g.ship.x * 64;
+    g.ship.sy = g.ship.y * 64;
+    g.ship.delx = 0;
+    g.ship.dely = 0;
+    g.tick_ship(&a, 0, 0, false);
+    assert!(g.ship.delx < 0);
+    g.life_restart();
+    assert_eq!(g.gamespeed, 77);
+    let expect = [64, 77, 96, 128, 160, 192];
+    for round in 2..=6 {
+        g.level = MAX_LEVELS as i32;
+        g.time_on_level = 1_000_000;
+        assert_eq!(g.finish_level(&a), Outcome::Ranked);
+        let c = round.min(5);
+        assert_eq!(g.game_clocked, c);
+        assert_eq!(g.gamespeed, expect[c as usize]);
+    }
+    assert_eq!(RANK_NAMES[(g.game_clocked - 1) as usize], "XQUEST GOD");
+    let mut w = Game::new(&a, 3, 0);
+    w.level = MAX_LEVELS as i32;
+    w.finish_level(&a);
+    assert_eq!(w.gamespeed, 58);
+}
+
+/// The same second round as xquest-sdl's engine plays it: a Wimp game from
+/// seed 11 taken from level 49 past level 50, then 400 ticks of flying
+/// about with the attractor pulling. The figures are what xquest-sdl's
+/// level_advance and game_tick give for the same run.
+#[test]
+fn round_again_matches_xquest_sdl() {
+    use crate::game::{Game, Outcome};
+    let a = Assets::load();
+    let mut g = Game::new(&a, 11, 0);
+    g.level = 49;
+    g.total_level = 49;
+    g.finish_level(&a);
+    assert_eq!(g.finish_level(&a), Outcome::Ranked);
+    assert_eq!((g.level, g.total_level, g.game_clocked, g.gamespeed), (1, 51, 1, 58));
+    assert_eq!((g.attractor_x, g.attractor_y, g.objects.len()), (184, 84, 15));
+    let sum: i64 = g.objects.iter().map(|o| o.x as i64 * 7 + o.y as i64 * 13).sum();
+    assert_eq!(sum, 46563);
+    for t in 0..400 {
+        let dx = if t % 50 < 25 { 10 } else { -10 };
+        let dy = if t % 70 < 35 { 10 } else { -10 };
+        g.tick_ship(&a, dx, dy, t % 9 == 0);
+        assert!(!g.ship_destroyed);
+    }
+    let s = &g.ship;
+    assert_eq!((s.x, s.y, s.sx, s.sy, s.delx, s.dely, s.dir), (287, 230, 18404, 14782, -118, -6, 18));
+}

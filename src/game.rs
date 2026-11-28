@@ -24,8 +24,8 @@ pub(crate) const SHIP_MIN_X: i32 = 10;
 const SHIP_MAX_X: i32 = 381;
 const SHIP_MIN_Y: i32 = 10;
 const SHIP_MAX_Y: i32 = 309;
-const SHIP_START_X: i32 = 196;
-const SHIP_START_Y: i32 = 160;
+pub(crate) const SHIP_START_X: i32 = 196;
+pub(crate) const SHIP_START_Y: i32 = 160;
 
 pub(crate) const MAX_SHIP_SPEED: i32 = 640;
 /// Ticks a second (Framerate in xqvars.pas).
@@ -369,16 +369,37 @@ pub enum Outcome {
     LifeLost,
     /// No lives left.
     GameOver,
-    /// Through the gate of level 50.
-    Won,
+    /// Through the gate of level 50: the game goes round again from level
+    /// 1 with the next rank (`RANK_NAMES[game_clocked - 1]`).
+    Ranked,
 }
+
+/// MaxGameClocked: ranks after level 50.
+pub const MAX_GAME_CLOCKED: i32 = 5;
+
+/// GameClockedNames: the rank for each time round past level 50, the last
+/// one kept after the fifth.
+pub const RANK_NAMES: [&str; MAX_GAME_CLOCKED as usize] =
+    ["XQUEST WARRIOR", "XQUEST WARRIOR SUPREME", "XQUEST COMMANDER", "XQUEST WARLORD", "XQUEST GOD"];
+
+/// GameClockedSpeedUp: base speeds added on each round.
+const CLOCKED_SPEEDUP: [f64; MAX_GAME_CLOCKED as usize + 1] = [0.0, 0.2, 0.5, 1.0, 1.5, 2.0];
 
 #[derive(Clone)]
 pub struct Game {
     pub ship: Ship,
     pub cam_x: i32,
     pub cam_y: i32,
+    /// 1 to 50, the row of the level table.
     pub level: i32,
+    /// Levels played in all (TotalLevel): 51 on the second round; shown
+    /// and kept in the Hall of Fame.
+    pub total_level: i32,
+    /// Times round past level 50 (GameClocked), 0 to 5.
+    pub game_clocked: i32,
+    /// Where the attractor pulls the ship from, once the game has gone round.
+    pub attractor_x: i32,
+    pub attractor_y: i32,
     pub score: i64,
     pub lives: i32,
     pub bombs: i32,
@@ -456,6 +477,10 @@ impl Game {
             cam_x,
             cam_y,
             level: 1,
+            total_level: 1,
+            game_clocked: 0,
+            attractor_x: 0,
+            attractor_y: 0,
             score: 0,
             lives: START_LIVES,
             bombs: START_BOMBS,
@@ -506,12 +531,27 @@ impl Game {
         (64.0 * DIFFS[diff].speedfactor as f64).round() as i32
     }
 
+    /// The level's starting speed: round(BaseGameSpeed * (speedfactor +
+    /// GameClockedSpeedUp)), faster on each round past level 50.
+    pub fn speed(&self) -> i32 {
+        let c = self.game_clocked.clamp(0, MAX_GAME_CLOCKED) as usize;
+        if c == 0 {
+            return Game::base_speed(self.diff_level);
+        }
+        (64.0 * (DIFFS[self.diff_level].speedfactor as f64 + CLOCKED_SPEEDUP[c])).round() as i32
+    }
+
+    /// The level's extra-ship step; past the first 50 levels, level 50's.
+    fn newman(&self) -> i64 {
+        if self.total_level as usize <= MAX_LEVELS { self.level_rec().newman as i64 } else { LEVELS[MAX_LEVELS - 1].newman as i64 }
+    }
+
     /// AddToScore: an extra ship for each `new_man_score` passed.
     pub fn add_score(&mut self, points: i64) {
         self.score += points;
         while self.score >= self.new_man_score {
             self.last_new_man_score = self.new_man_score;
-            self.new_man_score = self.last_new_man_score + self.level_rec().newman as i64;
+            self.new_man_score = self.last_new_man_score + self.newman();
             self.lives += 1;
             self.play(SND_WOOHOO);
         }
@@ -523,7 +563,7 @@ impl Game {
         self.time_on_level += 1;
         let par = self.level_rec().time as i64 * FRAME_RATE;
         if self.time_on_level > par {
-            self.gamespeed = Game::base_speed(self.diff_level) + ((self.time_on_level - par) * 64 / (FRAME_RATE * 32)) as i32;
+            self.gamespeed = self.speed() + ((self.time_on_level - par) * 64 / (FRAME_RATE * 32)) as i32;
         }
     }
 
@@ -534,17 +574,26 @@ impl Game {
         (taken, ((self.level_rec().time - taken) as i64 * 500).max(0))
     }
 
-    /// After `LevelDone`: the bonus into the score, then the next level, or
-    /// `Won` past level 50.
+    /// After `LevelDone`: the bonus into the score, then the next level
+    /// (LevelOver); past level 50 round again from level 1 with the next
+    /// rank, faster and with the attractor, returning `Ranked`.
     pub fn finish_level(&mut self, a: &Assets) -> Outcome {
         let (_, bonus) = self.level_bonus();
         self.add_score(bonus);
-        if self.level as usize >= MAX_LEVELS {
-            return Outcome::Won;
-        }
         let mut g = Game::blank(a, self.rng.0);
         g.score = self.score;
         g.level = self.level + 1;
+        g.total_level = self.total_level + 1;
+        g.game_clocked = self.game_clocked;
+        let mut out = Outcome::LevelDone;
+        if g.level as usize > MAX_LEVELS {
+            // the level counter stops
+            if g.game_clocked < MAX_GAME_CLOCKED {
+                g.game_clocked += 1;
+            }
+            g.level = 1;
+            out = Outcome::Ranked;
+        }
         g.lives = self.lives;
         g.bombs = self.bombs;
         g.diff_level = self.diff_level;
@@ -554,7 +603,7 @@ impl Game {
         g.sounds = std::mem::take(&mut self.sounds);
         *self = g;
         self.level_init(a);
-        Outcome::LevelDone
+        out
     }
 
     /// NewLife + StartNewLevel: the ship back at the start, enemies, shots,
@@ -571,7 +620,7 @@ impl Game {
         self.level_complete = false;
         self.smart_bomb_flash = 0;
         self.frame_count = 0;
-        self.gamespeed = Game::base_speed(self.diff_level);
+        self.gamespeed = self.speed();
         self.powerup_timer = [0; PU_COUNT];
         self.entities_level_init();
         compact(&mut self.objects, |o| o.active && o.kind != ObjType::EnemyMine);
@@ -592,6 +641,11 @@ impl Game {
         if o.xbr + 8 >= SHIP_START_X && o.ybr + 8 >= SHIP_START_Y && o.x <= SHIP_START_X + sw + 8 && o.y <= SHIP_START_Y + sh + 8 {
             return false;
         }
+        // and clear of the attractor (NoOverlap)
+        let (ax, ay) = (self.attractor_x, self.attractor_y);
+        if self.game_clocked > 0 && o.xbr + 8 >= ax && o.ybr + 8 >= ay && o.x <= ax + 13 + 8 && o.y <= ay + 13 + 8 {
+            return false;
+        }
         !self.objects[..count].iter().any(|p| (o.x - p.x).abs() < OBJ_W + 2 && (o.y - p.y).abs() < OBJ_H + 2)
     }
 
@@ -604,6 +658,18 @@ impl Game {
         while self.rng.float() < rec.smartprob && num_smarts < rec.maxsmart {
             num_smarts += 1;
         }
+        // the attractor, away from the ship's start (SetUpNewLevel); drawn
+        // only once the game has gone round, so the first 50 levels replay
+        // as before
+        if self.game_clocked > 0 {
+            loop {
+                self.attractor_x = self.rng.range(WORLD_W - 120) + 60;
+                self.attractor_y = self.rng.range(WORLD_H - 120) + 60;
+                if (self.attractor_x - SHIP_START_X).abs() + (self.attractor_y - SHIP_START_Y).abs() > 60 {
+                    break;
+                }
+            }
+        }
         let total = ((rec.numcryst + rec.nummine + num_smarts) as usize).min(MAX_OBJECTS);
 
         self.num_crystals = rec.numcryst;
@@ -612,9 +678,9 @@ impl Game {
         self.gate_inner_x = (WORLD_W - rec.gate_width) / 2;
         self.gate_move_accum = 0;
         self.gate_move_dir = 1;
-        self.new_man_score = self.last_new_man_score + rec.newman as i64;
+        self.new_man_score = self.last_new_man_score + self.newman();
         self.time_on_level = 0;
-        self.gamespeed = Game::base_speed(self.diff_level);
+        self.gamespeed = self.speed();
         self.entities_level_init();
 
         self.objects.clear();
@@ -720,6 +786,18 @@ impl Game {
         if speed > MAX_SHIP_SPEED {
             s.delx = (s.delx * MAX_SHIP_SPEED) / speed;
             s.dely = (s.dely * MAX_SHIP_SPEED) / speed;
+        }
+        // DoAttractor: once the game has gone round, a pull towards the
+        // attractor, after the speed limit as in MoveShip
+        if self.game_clocked > 0 {
+            let (dx, dy) = ((s.x - self.attractor_x) as i64, (s.y - self.attractor_y) as i64);
+            if dx != 0 || dy != 0 {
+                let m = if dx.abs() > dy.abs() { (dx * dx + dy * dy) * (dx.abs() + dy.abs() / 2) } else { (dx * dx + dy * dy) * (dy.abs() + dx.abs() / 2) };
+                if m > 0 {
+                    s.delx -= ((8192 * dx) / m) as i32;
+                    s.dely -= ((8192 * dy) / m) as i32;
+                }
+            }
         }
         s.sx += s.delx;
         s.sy += s.dely;

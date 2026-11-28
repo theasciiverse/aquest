@@ -1,7 +1,7 @@
 # Roadmap
 
-AQuest is at 1.0.8 (2026-10-28): the whole game, from Mark Mackey's
-original data, frame for frame with xquest-sdl.
+AQuest is at 1.1.0 (2026-11-28): the whole game as the 1994 original
+plays it, from Mark Mackey's data, frame for frame with xquest-sdl.
 
 ## 1.0.8: built
 
@@ -18,7 +18,7 @@ original data, frame for frame with xquest-sdl.
   default (Windows Gaming Input) only reports to a program with a focused
   window of its own, which a terminal game never has
 
-## 1.1.0: as the 1994 game played
+## 1.1.0: as the 1994 game played (built, not tagged)
 
 The three differences from the original found on 2026-10-20 (see
 `CLAUDE.md`). Each is fixed in xquest-sdl first, then carried over here,
@@ -27,5 +27,5 @@ with the replay test passing or re-recorded with the reason.
 - [x] Timid: walls bounce the ship, as the original does on Wimp and
   Timid (xquest-sdl only does it on Wimp)
 - [x] Power-ups kept from level to level, cleared only on a lost life
-- [ ] After level 50 the game goes round again, faster each time, with the
+- [x] After level 50 the game goes round again, faster each time, with the
   "rank" message (it ends there now)

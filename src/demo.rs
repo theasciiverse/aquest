@@ -118,13 +118,11 @@ pub fn replay(a: &Assets, d: &Demo) -> (usize, i32, i32, i64, i32, bool) {
         match out {
             Outcome::LevelDone => {
                 levels += 1;
-                if g.finish_level(a) == Outcome::Won {
-                    break;
-                }
+                g.finish_level(a);
             }
             Outcome::LifeLost => deaths += 1,
             Outcome::GameOver => return (ptr, levels, crystals, g.score, deaths + 1, true),
-            Outcome::Won | Outcome::Playing => {}
+            Outcome::Ranked | Outcome::Playing => {}
         }
         g.sounds.clear();
     }

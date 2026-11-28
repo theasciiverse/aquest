@@ -156,14 +156,29 @@ Read from xquest.pas, approved by David, done in both:
 - `bonus_level` stays unread: the original compiled it out
   (`{$UNDEF BONUSLEVEL}`).
 
-## Still different from the 1994 game (found 2026-10-20, not changed)
+## Fixed in xquest-sdl and here for 1.1.0 (2026-11-28)
 
-To be fixed in 1.1.0, xquest-sdl first (`ROADMAP.md`). Done so far:
-Timid walls bounce (xquest-sdl `85afbae`); power-ups kept from level to
-level, cleared only by a lost life (xquest-sdl `7889265`).
+The three differences found on 2026-10-20, read from xquest.pas, each
+done in xquest-sdl first (`85afbae`, `7889265`, `87d3f77`) and carried
+over; the reference replay is unchanged by all three.
 
-- After level 50 the original goes round again, faster each time
-  (GameClocked, the "rank" message); xquest-sdl ends the game.
+- Timid walls bounce: the original kills on walls only when `DiffLevel>1`.
+- Power-ups run on into the next level; only a lost life clears them
+  (NewLife).
+- After level 50 the game goes round again (LevelOver,
+  ShowGameClockedMessage): `game_clocked` up to 5, the rank window
+  (`RANK_NAMES`), level 1 again, speed `round(64 * (speedfactor +
+  GameClockedSpeedUp))` with 0.2, 0.5, 1, 1.5, 2; the attractor
+  (DoAttractor, its sprite from xquest.gfx) placed away from the start,
+  pulling the ship after the speed limit (integer arithmetic, so it only
+  pulls within about 90 pixels), objects kept clear of it; level 50's
+  `newman` past the first 50 levels; `total_level` shown in the
+  level-end window, the HUD and the Hall of Fame. The original draws the
+  attractor's place on every level, used or not; both ports draw it only
+  once the game has gone round, so the first 50 levels replay as before.
+  `round_again_matches_xquest_sdl` pins a second-round run to the C
+  engine's figures. AQuest shows the rank window over the new level's
+  first picture (the original over the last one of level 50).
 
 ## Catalog
 

@@ -155,6 +155,10 @@ impl Frame {
         if !pipes {
             self.border(a, g);
         }
+        if g.game_clocked > 0 {
+            // the attractor, on the background as StartNewLevel draws it
+            self.world(&a.attractor, g.attractor_x - 6, g.attractor_y - 6, g);
+        }
 
         for o in g.objects.iter().filter(|o| o.active) {
             let s = match o.kind {
@@ -275,6 +279,20 @@ impl Frame {
         self.boxed(a, x1 + 42, y1 + 15, &lines[0]);
         for (i, l) in lines[1..].iter().enumerate() {
             self.boxed(a, x1 + 20, y1 + 40 + 25 * i as i32, l);
+        }
+    }
+
+    /// ShowGameClockedMessage: CONGRATULATIONS, YOU HAVE ATTAINED THE RANK
+    /// OF and the rank, centred in the same window, unboxed.
+    pub fn rank_window(&mut self, a: &Assets, rank: &str) {
+        let (x1, y1, x2, y2, bs) = (50, 40, 270, 160, 2);
+        self.rect(x1 + bs, y1 + bs, x2 - bs, y2 - bs, 14);
+        self.rect(x1 + bs, y1, x2 - bs, y1 + bs, 23);
+        self.rect(x1 + bs, y2 - bs, x2 - bs, y2, 10);
+        self.rect(x1, y1 + bs, x1 + bs, y2 - bs, 20);
+        self.rect(x2 - bs, y1 + bs, x2, y2 - bs, 12);
+        for (i, l) in ["CONGRATULATIONS", "YOU HAVE ATTAINED THE", "RANK OF", rank].iter().enumerate() {
+            self.text(a, 160 - l.len() as i32 * 4, y1 + 15 + 25 * i as i32, l);
         }
     }
 

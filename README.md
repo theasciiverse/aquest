@@ -33,6 +33,13 @@ Supercrystal for a power-up: Shield, AimedFire, RapidFire, MultiFire,
 AssFire, HeavyFire or Bounce; it stays with you into the next level and
 is only lost with a ship. Smart bombs clear the screen.
 
+Level 50 is not the end. Get through its gate and you are given a rank,
+XQuest Warrior to begin with, then Warrior Supreme, Commander, Warlord
+and at last XQuest God, and it all starts again from the first level,
+faster every time round, with an attractor on every level tugging your
+ship towards it. The level count keeps climbing (51, 52, ...), and that
+is the level the Hall of Fame keeps.
+
 AQuest is built on [xquest-sdl](https://github.com/sandbranch/xquest-sdl),
 David's faithful port of XQuest v1.3 to C and SDL2, made with Mark Mackey's
 blessing. The game logic is translated line by line, and a demo recorded
