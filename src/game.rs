@@ -872,9 +872,9 @@ impl Game {
         // shield turns it back.
         let shield = self.powerup_timer[PU_SHIELD] > 0;
         for (p, gx) in [(&a.gate_left, self.gate_left_x), (&a.gate_right, self.gate_right_x)] {
-            if gx + p.w - 1 >= s.x
+            if gx + p.w > s.x
                 && gx <= s.xbr
-                && p.h - 1 >= s.y
+                && p.h > s.y
                 && ((s.x <= gx && collide_bitmaps(smask, s.h, s.x, s.y, &p.mask, p.h, gx, 0))
                     || (gx <= s.x && collide_bitmaps(&p.mask, p.h, gx, 0, smask, s.h, s.x, s.y)))
             {
