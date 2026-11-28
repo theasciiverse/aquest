@@ -29,3 +29,16 @@ with the replay test passing or re-recorded with the reason.
 - [x] Power-ups kept from level to level, cleared only on a lost life
 - [x] After level 50 the game goes round again, faster each time, with the
   "rank" message (it ends there now)
+
+## 1.1.1: the last details of the original (built, not tagged)
+
+Three more differences from xquest.pas, found while building 1.1.0. Fixed
+in xquest-sdl first where it had them, then carried over; the reference
+replay re-pinned with the reason.
+
+- [x] The gate kills on every difficulty: its posts, and its bar while
+  shut (CheckWallCollisions); only a shield turns the ship back. Both
+  ports bounced off the shut gate on Wimp and Timid and had no posts
+- [ ] Pickups kept clear of the enemy inlets and of a still gate's way
+  out, over the original's whole range (NoOverlap)
+- [ ] The rank window over the last picture of level 50

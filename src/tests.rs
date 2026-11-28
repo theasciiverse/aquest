@@ -4,21 +4,22 @@ use crate::assets::Assets;
 use crate::demo::{self, Demo, replay};
 
 /// xquest-sdl's tests/test_replay.c: the reference demo replays to exactly
-/// the numbers it pins. Since 2026-10-20 (the level clock, time bonus,
-/// extra ships, original speeds and lost-life restart from xquest.pas) the
-/// old recording meets a faster game and ends in game over 846 frames early.
+/// the numbers it pins. The recording was made on the port's old rules; with
+/// the level clock and the rest from xquest.pas (2026-10-20) it met a faster
+/// game, and with the gate as the original has it (2026-11-28) it leaves
+/// level 1 four frames sooner, so level 2 is dealt differently.
 #[test]
 fn reference_demo_replays_as_in_xquest_sdl() {
     let a = Assets::load();
     let d = Demo::parse(demo::BUILT_IN).unwrap();
     let (frames, levels, crystals, score, deaths, over) = replay(&a, &d);
     println!("{frames} frames, {levels} levels, {crystals} crystals, {score} points, {deaths} deaths");
-    assert_eq!(frames, 11220);
+    assert_eq!(frames, 2126);
     assert!(over);
-    assert_eq!(levels, 6);
-    assert_eq!(crystals, 124);
-    assert_eq!(score, 39400);
-    assert_eq!(deaths, 5);
+    assert_eq!(levels, 1);
+    assert_eq!(crystals, 16);
+    assert_eq!(score, 3200);
+    assert_eq!(deaths, 3);
 }
 
 #[test]
@@ -165,4 +166,58 @@ fn round_again_matches_xquest_sdl() {
     }
     let s = &g.ship;
     assert_eq!((s.x, s.y, s.sx, s.sy, s.delx, s.dely, s.dir), (287, 230, 18404, 14782, -118, -6, 18));
+}
+
+/// Fly the ship straight up from (x, y) for up to 20 ticks: 1 if it died, 2
+/// if it left through the gate, 0 if neither (xquest-sdl's fly_up).
+fn fly_up(a: &Assets, diff: usize, open: bool, shield: bool, x: i32, y: i32) -> u8 {
+    use crate::game::{Game, MAX_SHIP_SPEED, PU_SHIELD};
+    let mut g = Game::new(a, 1, diff);
+    g.objects.clear();
+    g.gate_open = open;
+    if shield {
+        g.powerup_timer[PU_SHIELD] = 1000;
+    }
+    g.ship.x = x;
+    g.ship.y = y;
+    g.ship.sx = x * 64;
+    g.ship.sy = y * 64;
+    g.ship.delx = 0;
+    g.ship.dir = 12;
+    for _ in 0..20 {
+        g.ship.dely = -MAX_SHIP_SPEED;
+        g.tick_ship(a, 0, 0, false);
+        if g.ship_destroyed {
+            return 1;
+        }
+        if g.level_complete {
+            return 2;
+        }
+        if shield && g.ship.dely > 0 {
+            return 0;
+        }
+    }
+    0
+}
+
+/// CheckWallCollisions: the shut gate's bar and the gate posts kill on every
+/// difficulty; only a shield turns the ship back. The open gate lets the
+/// ship out above row 5 (xquest-sdl's test_gate).
+#[test]
+fn the_gate_kills_on_every_difficulty() {
+    use crate::game::Game;
+    let a = Assets::load();
+    let g = Game::new(&a, 1, 0);
+    let (gl, gr) = (g.gate_left_x, g.gate_right_x);
+    let mid = gl + a.gate_left.w + (gr - gl - a.gate_left.w - a.ship[0].w) / 2;
+    for diff in 0..5 {
+        assert_eq!(fly_up(&a, diff, false, false, mid, 20), 1, "difficulty {diff}: shut gate");
+        assert_eq!(fly_up(&a, diff, true, false, mid, 20), 2, "difficulty {diff}: open gate");
+        assert_eq!(fly_up(&a, diff, true, false, gl, 30), 1, "difficulty {diff}: left post");
+        assert_eq!(fly_up(&a, diff, true, false, gr, 30), 1, "difficulty {diff}: right post");
+    }
+    assert_eq!(fly_up(&a, 0, false, true, mid, 20), 0, "shield at the shut gate");
+    assert_eq!(fly_up(&a, 2, true, true, gl, 30), 0, "shield at a post");
+    assert_eq!(fly_up(&a, 0, false, false, 60, 20), 0, "Wimp beside the gate");
+    assert_eq!(fly_up(&a, 2, false, false, 60, 20), 1, "Average beside the gate");
 }

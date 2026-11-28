@@ -22,8 +22,10 @@ sounds, drawn in a text terminal.
 > *the original XQuest manual, Mark Mackey, 1994*
 
 Pick up every crystal on the level and the gate at the top opens; fly out
-through it to the next level. Mines blow you up, and so does the wall
-(unless you play Wimp or Timid). Each level has a par time, counting down at the
+through it to the next level, threading between its posts. Mines blow
+you up, and so does the wall (unless you play Wimp or Timid); the gate's
+posts and its shut bar are deadly on every difficulty, unless you have a
+shield. Each level has a par time, counting down at the
 top right: beat it and every second left is worth 500 points; overstay
 it and the game starts to speed up. An extra ship comes every 15,000
 points on the first levels, up to every 100,000 later. Enemies pour in through the side gates: Grungers,
@@ -83,7 +85,7 @@ moment after you let go.
 | Inhuman | 2.0x | 1.5x | deadly |
 
 The speeds are the original's `round(64 * speedfactor)`; the walls
-bounce on Wimp and Timid, as in the 1994 game.
+bounce on Wimp and Timid, as in the 1994 game, but the gate never does.
 
 ### How it looks
 

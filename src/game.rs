@@ -430,6 +430,8 @@ pub struct Game {
     pub ship_destroyed: bool,
     pub ship_explode_timer: i32,
     pub gate_inner_x: i32,
+    /// The right gate sprite's width: the opening ends at its outer edge.
+    gate_right_w: i32,
     pub level_complete: bool,
     gate_move_accum: i32,
     gate_move_dir: i32,
@@ -507,6 +509,7 @@ impl Game {
             ship_destroyed: false,
             ship_explode_timer: 0,
             gate_inner_x: 0,
+            gate_right_w: 0,
             level_complete: false,
             gate_move_accum: 0,
             gate_move_dir: 1,
@@ -653,6 +656,7 @@ impl Game {
         let rec = self.level_rec();
         self.gate_left_x = (WORLD_W - rec.gate_width) / 2 - a.gate_left.w;
         self.gate_right_x = (WORLD_W + rec.gate_width) / 2;
+        self.gate_right_w = a.gate_right.w;
 
         let mut num_smarts = 0;
         while self.rng.float() < rec.smartprob && num_smarts < rec.maxsmart {
@@ -854,19 +858,52 @@ impl Game {
                 }
             }
         }
-        if s.y < SHIP_MIN_Y {
-            let in_gate = self.gate_open && s.xbr >= self.gate_inner_x && s.x <= self.gate_right_x;
-            if in_gate {
-                if s.y < 0 {
-                    self.level_complete = true;
-                }
-            } else if hit_ver(0, SHIP_MIN_Y - s.y - 1) {
-                s.y = SHIP_MIN_Y;
+        // The gate posts (CheckWallCollisions, Gate[GT]): touching one
+        // pushes the ship below it and kills it on every difficulty; only a
+        // shield turns it back.
+        let shield = self.powerup_timer[PU_SHIELD] > 0;
+        for (p, gx) in [(&a.gate_left, self.gate_left_x), (&a.gate_right, self.gate_right_x)] {
+            if gx + p.w - 1 >= s.x
+                && gx <= s.xbr
+                && p.h - 1 >= s.y
+                && ((s.x <= gx && collide_bitmaps(smask, s.h, s.x, s.y, &p.mask, p.h, gx, 0))
+                    || (gx <= s.x && collide_bitmaps(&p.mask, p.h, gx, 0, smask, s.h, s.x, s.y)))
+            {
+                s.y = p.h;
                 s.sy = s.y * 64;
-                if wall_bounce {
+                if shield {
                     s.dely = s.dely.abs();
                 } else {
                     destroyed = true;
+                }
+            }
+        }
+        if s.y < SHIP_MIN_Y {
+            if s.x <= self.gate_left_x || s.xbr >= self.gate_right_x + self.gate_right_w {
+                // the top wall beside the gate
+                if hit_ver(0, SHIP_MIN_Y - s.y - 1) {
+                    s.y = SHIP_MIN_Y;
+                    s.sy = s.y * 64;
+                    if wall_bounce {
+                        s.dely = s.dely.abs();
+                    } else {
+                        destroyed = true;
+                    }
+                }
+            } else {
+                // In the opening. Shut, its bar at row 8 kills on every
+                // difficulty, as the posts do; open, above row 5 is out.
+                if !self.gate_open && hit_ver(0, 8 - s.y - 1) {
+                    s.y = SHIP_MIN_Y;
+                    s.sy = s.y * 64;
+                    if shield {
+                        s.dely = s.dely.abs();
+                    } else {
+                        destroyed = true;
+                    }
+                }
+                if s.y < 5 && !destroyed && !self.ship_destroyed {
+                    self.level_complete = true;
                 }
             }
         }

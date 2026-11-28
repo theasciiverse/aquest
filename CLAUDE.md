@@ -180,6 +180,16 @@ over; the reference replay is unchanged by all three.
   engine's figures. AQuest shows the rank window over the new level's
   first picture (the original over the last one of level 50).
 
+## Fixed in xquest-sdl and here for 1.1.1 (2026-11-28)
+
+- The gate (CheckWallCollisions): the posts (gate sprites, pixel masks)
+  push the ship to `y = height` and kill it unless shielded, on every
+  difficulty; in the opening (between the posts' outer edges) the shut
+  bar kills the same way above row 8; the open gate ends the level once
+  `y < 5`. xquest-sdl `238748d`. The reference replay leaves level 1
+  four frames sooner and is re-pinned: 2,126 frames, 1 level, 16
+  crystals, 3,200 points, 3 deaths.
+
 ## Catalog
 
 - id `aquest`, binary `aquest`, kind game, genre arcade;
